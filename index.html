@@ -104,6 +104,9 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;z-index
 .cineSub{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 88px);z-index:4;text-align:center;
   padding:0 24px;opacity:0;transition:opacity .6s;pointer-events:none}
 .cineSub.show{opacity:1}
+#cineTap{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;border:0;background:rgba(5,4,2,.5);color:#ffe9b8;font-family:var(--serif);font-size:clamp(15px,4.4vw,20px);letter-spacing:.22em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#cineTap.on{display:flex}
+#cineTap::before{content:"";width:54px;height:54px;margin-right:14px;border:1px solid rgba(255,226,164,.75);border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,226,164,.22),transparent 65%);box-shadow:0 0 22px rgba(255,210,120,.35)}
 .cineSub .cn{font-size:clamp(18px,5vw,26px);letter-spacing:.14em;color:#fff2d4;text-shadow:0 2px 22px rgba(0,0,0,.9)}
 .cineSub .cd{margin-top:8px;font-size:13px;line-height:1.7;letter-spacing:.06em;color:rgba(255,242,212,.85);text-shadow:0 2px 14px rgba(0,0,0,.9)}
 /* ========== 阶段4：树 + 照片 ========== */
@@ -155,6 +158,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;z-index
 #ornLayer{position:absolute;inset:0;z-index:7;pointer-events:none}
 .orn{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;transition:filter .2s}
 .orn:hover{filter:brightness(1.15)}
+#acctBtn{display:none!important}
 /* 金色挂绳：从挂饰顶端垂到树枝，让苹果/照片真的“挂”在树上 */
 .orn .cord{position:absolute;left:50%;bottom:100%;width:1px;height:22px;
   background:linear-gradient(180deg,rgba(201,162,39,.15),rgba(233,209,140,.85));transform:translateX(-50%);pointer-events:none}
@@ -416,7 +420,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;z-index
   <!-- 阶段3 CG -->
   <section class="stage" id="sCine">
     <div id="cineWrap">
-      <video id="cineVideo" playsinline muted preload="auto"></video>
+      <video id="cineVideo" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5-page" x5-video-player-fullscreen="false" disablepictureinpicture muted preload="auto"></video>
       <div class="cineCard" id="cineCard">
         <div class="num" id="cineNum">CHAPTER I</div>
         <h2 id="cineTitle">尖塔里的来信</h2>
@@ -424,6 +428,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;z-index
         <div class="quote" id="cineQuote"></div>
         <div class="pending" id="cinePending">此段为新 CG · 待生成</div>
       </div>
+      <button id="cineTap" type="button">轻点画面播放</button>
       <div class="cineSub" id="cineSub"><div class="cn" id="cineSubTitle"></div><div class="cd" id="cineSubDesc"></div></div>
     </div>
   </section>
@@ -1498,10 +1503,10 @@ function planeSeq(){
 /* ---------- 阶段3：CG 播放 ---------- */
 /* 按顺序播放动画视频：尖塔收信 → 大魔法师实现 → 雪夜送礼 → 发光圣诞树 */
 const CINE=[
-  {src:'尖塔来信.mp4',title:'尖塔里的来信',desc:'小人们接住你的信，把它摊开在长桌上'},
-  {src:'大魔法师.mp4',title:'大魔法师',desc:'金色的字浮起来，愿每一句话都有人替它发光'},
-  {src:'毛毡童话开场.mp4',title:'雪夜送礼',desc:'圣诞老人和麋鹿，把礼物送进这个冬夜'},
-  {src:'鎏金圣诞树视频.mp4',title:'礼物，到了树下',desc:'圣诞老人把礼物轻轻放在会发光的树下'}
+  {src:'assets/video/cine1.mp4',poster:'assets/video/cine1.jpg',title:'尖塔里的来信',desc:'小人们接住你的信，把它摊开在长桌上'},
+  {src:'assets/video/cine2.mp4',poster:'assets/video/cine2.jpg',title:'大魔法师',desc:'金色的字浮起来，愿每一句话都有人替它发光'},
+  {src:'assets/video/cine3.mp4',poster:'assets/video/cine3.jpg',title:'雪夜送礼',desc:'圣诞老人和麋鹿，把礼物送进这个冬夜'},
+  {src:'assets/video/cine4.mp4',poster:'assets/video/cine4.jpg',title:'礼物，到了树下',desc:'圣诞老人把礼物轻轻放在会发光的树下'}
 ];
 let cineIdx=0,cineTimer=0,cineResume=0,video=$('#cineVideo');
 function cineSeq(){cineIdx=cineResume;cineResume=0;playCine();}
@@ -1512,14 +1517,17 @@ function playCine(){
   const c=CINE[cineIdx];
   saveProgress();   // 记录当前片段：页面若意外重载，可从这里续播
   $('#cineCard').style.display='none';video.style.display='block';
+  $('#cineTap').classList.remove('on');
   $('#cineSubTitle').textContent=c.title;$('#cineSubDesc').textContent=c.desc;
-  video.onloadeddata=video.onended=video.onerror=null;   // 避免上一段的旧回调残留
+  video.onloadeddata=video.onended=video.onerror=video.onplaying=null;   // 避免上一段的旧回调残留
+  video.poster=c.poster||'';
   video.src=c.src;
   const next=ms=>{clearTimeout(cineTimer);cineTimer=setTimeout(()=>{cineIdx++;playCine();},ms);};
   video.onloadeddata=()=>sub.classList.add('show');
+  video.onplaying=()=>{sub.classList.add('show');$('#cineTap').classList.remove('on');};
   video.onended=()=>{cineIdx++;playCine();};
   video.onerror=()=>{ // 视频确实读不到时才降级到分镜卡，流程不中断
-    sub.classList.remove('show');video.style.display='none';
+    sub.classList.remove('show');video.style.display='none';$('#cineTap').classList.remove('on');
     const card=$('#cineCard');card.style.display='flex';
     $('#cineNum').textContent='CHAPTER '+(cineIdx+1);
     $('#cineTitle').textContent=c.title;$('#cineDesc').textContent=c.desc;
@@ -1528,9 +1536,13 @@ function playCine(){
     next(3200);
   };
   const p=video.play();
-  if(p&&p.catch)p.catch(()=>{ if(!video.error) next(9000); });
+  if(p&&p.catch)p.catch(()=>{ if(!video.error) $('#cineTap').classList.add('on'); });  // 被拦截自动播放时，改为轻点播放
 }
 
+$('#cineTap').addEventListener('click',()=>{
+  const p=video.play();
+  if(p&&p.then)p.then(()=>$('#cineTap').classList.remove('on')).catch(()=>{});
+});
 /* ---------- 阶段4：树 & 照片 ---------- */
 /* 圣诞树形象切换 */
 const THEME_DOTS=['#79d49a','#ff9ec7','#b892ff','#e8f2ff','#f6d47c','#8fd7f5','#ffb3d9'];
@@ -2509,6 +2521,7 @@ function stopStory(){
   clearTimeout(cineTimer);
   try{video.pause();video.removeAttribute('src');video.load();}catch(e){}
   const sub=$('#cineSub');if(sub)sub.classList.remove('show');
+  const ct=$('#cineTap');if(ct)ct.classList.remove('on');
   const gm=$('#galaxyMask');if(gm)gm.classList.remove('show');
   galActive=false;galDone=null;
   stopRecap();closeRecapPick();
@@ -2521,7 +2534,7 @@ function enterApp(user){
   load();applySkin();
   // 右上角当前读者头像
   $('#acctBtn').textContent=user.slice(0,1).toUpperCase();
-  $('#acctBtn').style.display='flex';
+  $('#acctBtn').style.display='none';
   $('#acctMenuName').textContent=user;
   $('#acctMenu').classList.remove('on');
   $('#authMask').classList.remove('show');
@@ -2597,12 +2610,18 @@ function loop(now){
 readAccounts();
 const sessUser=(()=>{try{return LS.getItem(SESS_KEY)||'';}catch(e){return '';}})();
 resize();raf=requestAnimationFrame(loop);
-if(sessUser&&accounts[sessUser]){
-  enterApp(sessUser);
-}else{
-  setScope('');
-  openAuth('login');
+/* 免登录：有已登录账号则沿用；否则自动使用本机默认读者身份，直接进入写信页 */
+let launchUser=(sessUser&&accounts[sessUser])?sessUser:'';
+if(!launchUser){
+  launchUser='本机读者';
+  if(!accounts[launchUser]){
+    const inherited=migrateLegacyTo(launchUser);
+    accounts[launchUser]={pw:'',seenStory:!!inherited,created:Date.now()};
+    saveAccounts();
+  }
+  try{LS.setItem(SESS_KEY,launchUser);}catch(e){}
 }
+enterApp(launchUser);
 })();
 </script>
 </body>
