@@ -486,8 +486,8 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;z-index
         <button type="button" data-tab="login" class="on">登录</button>
         <button type="button" data-tab="reg">注册新读者</button>
       </div>
-      <div class="authField"><label>账号</label><input id="authUser" maxlength="16" autocomplete="username" placeholder="2–16 位，中文 / 字母 / 数字"></div>
-      <div class="authField"><label>密码</label><input id="authPass" type="password" maxlength="24" autocomplete="current-password" placeholder="至少 4 位"></div>
+      <div class="authField"><label>手机号</label><input id="authUser" type="tel" inputmode="numeric" maxlength="16" autocomplete="tel" placeholder="请输入 11 位手机号"></div>
+      <div class="authField"><label>密码</label><input id="authPass" type="password" maxlength="32" autocomplete="current-password" placeholder="随便填一个就行，不限长度"></div>
       <div class="authMsg" id="authMsg"></div>
       <button class="authBtn" id="authSubmit" type="button">进入圣诞夜</button>
     </div>
@@ -2467,22 +2467,31 @@ function openAuth(tab){
   const m=$('#authMsg');m.textContent='';
   $('#authPass').value='';
   $('#authPass').setAttribute('autocomplete',authTab==='login'?'current-password':'new-password');
+  $('#authPass').setAttribute('placeholder',authTab==='login'?'随便填，输入你注册时填的密码':'随便填一个就行，不限长度');
+  $('#authUser').setAttribute('placeholder',authTab==='login'?'请输入注册时用的 11 位手机号':'用 11 位手机号注册');
   $('#authSubmit').textContent=authTab==='login'?'进入圣诞夜':'开启圣诞奇缘';
   $('#authMask').classList.add('show');
   setTimeout(()=>{try{$('#authUser').focus();}catch(e){}},120);
 }
 function authSubmit(){
-  const u=$('#authUser').value.trim(),pw=$('#authPass').value,msg=$('#authMsg');
-  if(!/^[\u4e00-\u9fa5A-Za-z0-9_]{2,16}$/.test(u)){msg.textContent='账号需 2–16 位：中文、字母、数字或下划线';return;}
-  if(pw.length<4){msg.textContent='密码至少 4 位';return;}
+  // 账号一律用 11 位手机号（避免大家起 abc 撞名）；密码不限长度，随便填一个即可
+  const u=$('#authUser').value.replace(/[\s\-]/g,''),pw=$('#authPass').value,msg=$('#authMsg');
+  const isPhone=/^1[3-9]\d{9}$/.test(u);
+  if(authTab==='login'){
+    // 兼容改版前用旧昵称注册的本机账号：账号存在时仍允许登录
+    if(!isPhone&&!accounts[u]){msg.textContent='请输入正确的 11 位手机号';return;}
+  }else{
+    if(!isPhone){msg.textContent='请填写 11 位手机号作为账号（1 开头）';return;}
+  }
+  if(!pw){msg.textContent='密码随便填一个就行，别忘了它';return;}
   if(authTab==='login'){
     const acc=accounts[u];
-    if(!acc){msg.textContent='还没有这个账号，先去「注册新读者」吧';return;}
+    if(!acc){msg.textContent='这个手机号还没有注册，先去「注册新读者」吧';return;}
     if(acc.pw!==hashPw(pw)){msg.textContent='密码不对，再想一想';return;}
     try{LS.setItem(SESS_KEY,u);}catch(e){}
     enterApp(u);                 // 直接进入，不刷新页面
   }else{
-    if(accounts[u]){msg.textContent='这个账号已经有人用了，换个名字吧';return;}
+    if(accounts[u]){msg.textContent='这个手机号已经注册过了，直接去「登录」吧';return;}
     const first=Object.keys(accounts).length===0;
     const inherited=first&&migrateLegacyTo(u);
     accounts[u]={pw:hashPw(pw),seenStory:!!inherited,created:Date.now()};
@@ -2551,6 +2560,7 @@ function leaveApp(){
 }
 document.querySelectorAll('.authTabs button').forEach(b=>b.addEventListener('click',()=>openAuth(b.dataset.tab)));
 $('#authSubmit').addEventListener('click',authSubmit);
+$('#authUser').addEventListener('input',e=>{if(authTab==='reg'){const v=e.target.value.replace(/\D/g,'').slice(0,11);if(v!==e.target.value)e.target.value=v;}});
 ['#authUser','#authPass'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')authSubmit();}));
 /* 当前读者头像菜单 */
 $('#acctBtn').addEventListener('click',e=>{e.stopPropagation();$('#acctMenu').classList.toggle('on');});
