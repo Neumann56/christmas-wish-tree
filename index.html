@@ -1591,7 +1591,9 @@ function treeSlots(n){
   }
   const slots=[];
   for(let r=0;r<rows;r++){
-    const q=rows===1?.5:r/(rows-1),h=.10+q*.70,rad=Xmas3D.surfR(h)*1.08;
+    const q=rows===1?.5:r/(rows-1),h=.10+q*.70;
+    // 上层枝条实际轮廓比 surfR 略收，挂点按高度内收一些，避免高处苹果/照片挂到树外
+    const edgeR=Xmas3D.surfR(h)*(1-.20*clamp01((h-.25)/.30)),rad=edgeR*.86;
     const y=h*Xmas3D.TREE_HEIGHT+.28,c=cnt[r],off=(r%2)*Math.PI/c+r*.37;
     for(let k=0;k<c;k++){
       const a=off+k/c*TAU,jh=Math.sin((slots.length+1)*12.9898)*.035;
