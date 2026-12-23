@@ -1406,7 +1406,7 @@ void main(){if(vUV.x<0.0||vUV.x>1.0||vUV.y<0.0||vUV.y>1.0)discard;
     if(updateWaltz(dt))drawWaltz();
     drawSnow(dt);
   }
-  return {ok:true,TREE_HEIGHT,STAR_Y,surfR,get angle(){return angle;},get build(){return build;},
+  return {ok:true,TREE_HEIGHT,STAR_Y,surfR,get zoom(){return zoom;},get angle(){return angle;},get build(){return build;},
     get time(){return time;},get scatter(){return mix;},get scatterTarget(){return mixT;},setScatter(v){mixT=v?1:0;},
     get butterfly(){return BF.on;},get butterflyStyle(){return BF.style;},setButterfly,setButterflyStyle,get snow(){return SN.on;},setSnow,get waltz(){return WZ.on;},setWaltz,
     finishBuild(){build=1;star=1;if(!buildAt)buildAt=time;},
@@ -1601,7 +1601,9 @@ function updateOrnaments3D(){
     o.el.style.opacity=back?(m>.5?'.82':'.62'):'1';
     // 炸开成金色星海时，照片与金苹果在云中稍微放大、随景深漂浮更醒目
     const driftScale=1+m*0.28;
-    o.el.style.transform='translate(-50%,-50%) scale('+(o.sc*depth*driftScale).toFixed(3)+')';
+    // 挂饰整体随 3D 树缩放系数 zoom 一起缩放，手机小屏上不再显得突兀
+    const fit=Math.max(.58,Math.min(1.06,(Xmas3D.zoom||1)/1.05));
+    o.el.style.transform='translate(-50%,-50%) scale('+(o.sc*fit*depth*driftScale).toFixed(3)+')';
     o.el.classList.toggle('drift',m>.08);
   }
 }
